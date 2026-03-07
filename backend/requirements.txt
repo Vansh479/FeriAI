@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+yfinance
+requests
+python-dotenv
+pydantic
+huggingface_hub
+torch
+transformers
+peft
+datasets
+trl

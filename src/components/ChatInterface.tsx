@@ -1,25 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Mic } from 'lucide-react';
+import { Send } from 'lucide-react';
+import StockChart from './StockChart';
+import { useChat, type ChatMessage } from '../hooks/useChat';
 
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'bot';
-  content: string;
-  timestamp: Date;
-}
-
-const MOCK_MESSAGES: ChatMessage[] = [
+const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: '1',
     role: 'user',
-    content: 'What’s a good way to start building an emergency fund?',
+    content: "What's a good way to start building an emergency fund?",
     timestamp: new Date(),
   },
   {
     id: '2',
     role: 'bot',
-    content: 'A common approach is to save 3–6 months of essential expenses in a high-yield savings account. Start by setting a monthly goal (e.g. 10–20% of income) and automate transfers so you save before spending.',
+    content:
+      'A common approach is to save 3–6 months of essential expenses in a high-yield savings account. Start by setting a monthly goal (e.g. 10–20% of income) and automate transfers so you save before spending.',
     timestamp: new Date(),
+    hasChart: false,
   },
   {
     id: '3',
@@ -30,13 +27,15 @@ const MOCK_MESSAGES: ChatMessage[] = [
   {
     id: '4',
     role: 'bot',
-    content: 'It depends on your timeline and risk tolerance. Keep 3–6 months in cash for emergencies, then invest the rest for long-term goals (e.g. retirement) in low-cost index funds. A simple rule: only invest money you won’t need for at least 5 years.',
+    content:
+      "It depends on your timeline and risk tolerance. Keep 3–6 months in cash for emergencies, then invest the rest for long-term goals (e.g. retirement) in low-cost index funds. A simple rule: only invest money you won't need for at least 5 years.",
     timestamp: new Date(),
+    hasChart: true,
   },
 ];
 
 export default function ChatInterface() {
-  const [messages, setMessages] = useState<ChatMessage[]>(MOCK_MESSAGES);
+  const { messages, sendMessage, isLoading } = useChat(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -50,15 +49,9 @@ export default function ChatInterface() {
 
   const handleSend = () => {
     const trimmed = input.trim();
-    if (!trimmed) return;
-    const newMsg: ChatMessage = {
-      id: String(Date.now()),
-      role: 'user',
-      content: trimmed,
-      timestamp: new Date(),
-    };
-    setMessages((prev) => [...prev, newMsg]);
+    if (!trimmed || isLoading) return;
     setInput('');
+    sendMessage(trimmed);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -68,64 +61,82 @@ export default function ChatInterface() {
     }
   };
 
+  const showChart = (msg: ChatMessage) =>
+    msg.role === 'bot' && (msg.hasChart === true || Boolean(msg.chartData));
+
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col bg-slate-50 dark:bg-primary">
-      {/* Message history */}
-      <div className="flex-1 overflow-y-auto px-4 py-6">
-        <div className="max-w-3xl mx-auto space-y-4">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
+    <div className="flex flex-col flex-1 min-h-0 bg-gpt-dark">
+      <div className="flex-1 overflow-y-auto">
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`w-full ${
+              msg.role === 'user' ? 'bg-gpt-dark' : 'bg-gpt-light'
+            }`}
+          >
+            <div className="max-w-3xl mx-auto px-4 py-6 flex gap-4">
               <div
-                className={`
-                  max-w-[85%] rounded-2xl px-4 py-3 shadow-sm
-                  ${msg.role === 'user'
-                    ? 'bg-accent text-white rounded-br-md'
-                    : 'bg-white dark:bg-secondary text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded-bl-md'
-                  }
-                `}
+                className={`shrink-0 w-8 h-8 rounded-md flex items-center justify-center text-sm font-medium ${
+                  msg.role === 'user'
+                    ? 'bg-gpt-blue text-white'
+                    : 'bg-emerald-600 text-white'
+                }`}
               >
-                <p className="text-sm sm:text-base whitespace-pre-wrap break-words">
+                {msg.role === 'user' ? 'U' : 'F'}
+              </div>
+              <div className="flex-1 min-w-0 pt-0.5">
+                <p className="text-gray-100 text-[15px] leading-7 whitespace-pre-wrap break-words">
                   {msg.content}
                 </p>
+                {showChart(msg) && (
+                  <div className="mt-4">
+                    {msg.chartData ? (
+                      <StockChart
+                        symbol={msg.chartData.symbol}
+                        price={msg.chartData.price}
+                        changePercent={msg.chartData.change_percent}
+                      />
+                    ) : (
+                      <StockChart />
+                    )}
+                  </div>
+                )}
+                {msg.role === 'bot' && msg.sources && msg.sources.length > 0 && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Sources: {msg.sources.join(', ')}
+                  </p>
+                )}
               </div>
             </div>
-          ))}
-          <div ref={messagesEndRef} />
-        </div>
+          </div>
+        ))}
+        <div ref={messagesEndRef} />
       </div>
 
-      {/* Input area (fixed at bottom) */}
-      <div className="shrink-0 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-secondary px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-end gap-2">
-          <div className="flex-1 relative flex items-end rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-primary focus-within:ring-2 focus-within:ring-accent/50 focus-within:border-accent">
+      <div className="shrink-0 px-4 pb-6 pt-2 bg-gpt-dark">
+        <div className="max-w-3xl mx-auto">
+          <div className="relative flex items-end rounded-xl bg-gray-700/50 border border-gray-600 shadow-lg focus-within:border-gray-500 focus-within:shadow-gray-900/20 transition-shadow">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about your finances..."
+              placeholder="Message Finance Chat..."
               rows={1}
-              className="w-full resize-none bg-transparent px-4 py-3 pr-12 text-slate-900 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none min-h-[48px] max-h-32"
+              className="w-full resize-none bg-transparent px-4 py-3 pr-14 text-gray-100 placeholder-gray-500 focus:outline-none min-h-[52px] max-h-[200px] text-[15px] leading-6"
             />
             <button
               type="button"
-              className="absolute right-2 bottom-2 p-2 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 hover:text-accent transition-colors"
-              aria-label="Voice input"
+              onClick={handleSend}
+              disabled={!input.trim() || isLoading}
+              className="absolute right-2 bottom-2 flex items-center justify-center w-9 h-9 rounded-lg bg-gpt-blue text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity"
+              aria-label="Send message"
             >
-              <Mic className="w-5 h-5" />
+              <Send className="w-4 h-4" />
             </button>
           </div>
-          <button
-            type="button"
-            onClick={handleSend}
-            className="shrink-0 flex items-center justify-center w-12 h-12 rounded-xl bg-accent text-white hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            aria-label="Send message"
-            disabled={!input.trim()}
-          >
-            <Send className="w-5 h-5" />
-          </button>
+          <p className="text-center text-xs text-gray-500 mt-2">
+            Finance Chat can make mistakes. Check important info.
+          </p>
         </div>
       </div>
     </div>

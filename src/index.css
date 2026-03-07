@@ -4,6 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-primary dark:text-slate-100;
+    @apply bg-gpt-dark text-gray-100 antialiased;
+    font-family: ui-sans-serif, system-ui, sans-serif, 'Segoe UI', Roboto, sans-serif;
   }
 }

@@ -1,30 +1,11 @@
-import { useState, useEffect, type ReactNode } from 'react';
-import {
-  LayoutDashboard,
-  MessageSquare,
-  LineChart,
-  Wallet,
-  Settings,
-  Menu,
-  X,
-  Moon,
-  Sun,
-  PanelLeftClose,
-  PanelLeft,
-} from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Plus, Menu, X, User } from 'lucide-react';
 
-interface NavItem {
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  href: string;
-}
-
-const navItems: NavItem[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, href: '#' },
-  { label: 'Chat', icon: MessageSquare, href: '#' },
-  { label: 'Analytics', icon: LineChart, href: '#' },
-  { label: 'Portfolio', icon: Wallet, href: '#' },
-  { label: 'Settings', icon: Settings, href: '#' },
+const PREVIOUS_CHATS = [
+  'Index funds vs cash',
+  'Emergency fund basics',
+  'Portfolio allocation',
 ];
 
 interface LayoutProps {
@@ -32,34 +13,20 @@ interface LayoutProps {
 }
 
 export default function Layout({ children }: LayoutProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [darkMode, setDarkMode] = useState(false);
 
-  useEffect(() => {
-    const isDark =
-      localStorage.getItem('theme') === 'dark' ||
-      (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    setDarkMode(isDark);
-    document.documentElement.classList.toggle('dark', isDark);
-  }, []);
-
-  const toggleDarkMode = () => {
-    const next = !darkMode;
-    setDarkMode(next);
-    document.documentElement.classList.toggle('dark', next);
-    localStorage.setItem('theme', next ? 'dark' : 'light');
-  };
-
-  const closeMobileSidebar = () => setSidebarOpen(false);
+  const closeSidebar = () => setSidebarOpen(false);
+  const isChat = location.pathname === '/';
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-primary flex">
-      {/* Sidebar overlay (mobile) */}
+    <div className="min-h-screen bg-gpt-dark flex">
+      {/* Mobile overlay */}
       <div
-        className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        className="fixed inset-0 z-40 bg-black/60 lg:hidden"
         aria-hidden={!sidebarOpen}
-        onClick={closeMobileSidebar}
+        onClick={closeSidebar}
         style={{
           visibility: sidebarOpen ? 'visible' : 'hidden',
           opacity: sidebarOpen ? 1 : 0,
@@ -67,83 +34,117 @@ export default function Layout({ children }: LayoutProps) {
         }}
       />
 
-      {/* Sidebar */}
+      {/* Sidebar - fixed 260px */}
       <aside
         className={`
           fixed lg:static inset-y-0 left-0 z-50
-          w-64 lg:w-20 xl:w-64
-          bg-secondary dark:bg-secondary border-r border-slate-200 dark:border-slate-700
-          flex flex-col
-          transition-all duration-300 ease-in-out
+          w-[260px] shrink-0 flex flex-col
+          bg-gpt-sidebar
+          transition-transform duration-200 ease-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          ${sidebarCollapsed ? 'lg:w-20' : 'lg:w-20 xl:w-64'}
         `}
       >
-        <div className="flex items-center justify-between h-16 px-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
-          <span className={`font-semibold text-accent truncate ${sidebarCollapsed ? 'xl:inline' : 'lg:hidden xl:inline'}`}>
-            Finance Chat
-          </span>
+        {/* New Chat button */}
+        <div className="p-3">
           <button
             type="button"
-            onClick={closeMobileSidebar}
-            className="lg:hidden p-2 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300"
-            aria-label="Close menu"
+            onClick={() => {
+              navigate('/');
+              closeSidebar();
+            }}
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md border border-gray-600 hover:bg-gray-700/50 text-gray-300 hover:text-gray-100 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <Plus className="w-4 h-4 shrink-0" />
+            <span>New Chat</span>
           </button>
         </div>
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {navItems.map(({ label, icon: Icon, href }) => (
-            <a
-              key={label}
-              href={href}
-              onClick={closeMobileSidebar}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 hover:text-accent dark:hover:text-accent transition-colors"
-            >
-              <Icon className="w-5 h-5 shrink-0" />
-              <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : 'lg:hidden xl:inline'}`}>
-                {label}
-              </span>
-            </a>
-          ))}
-        </nav>
-        <div className="p-3 border-t border-slate-200 dark:border-slate-700 hidden lg:block">
+
+        {/* Previous Chats */}
+        <div className="flex-1 overflow-y-auto px-2 min-h-0">
+          <p className="px-2 py-1 text-xs font-medium text-gray-500 uppercase tracking-wider">
+            Previous Chats
+          </p>
+          <ul className="space-y-0.5 py-1">
+            {PREVIOUS_CHATS.map((title) => (
+              <li key={title}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigate('/');
+                    closeSidebar();
+                  }}
+                  className="w-full text-left px-3 py-2.5 rounded-md text-sm text-gray-300 hover:bg-gray-700/50 hover:text-gray-100 truncate transition-colors"
+                >
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
           <button
             type="button"
-            onClick={() => setSidebarCollapsed((c) => !c)}
-            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 hover:text-accent transition-colors"
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={() => {
+              navigate('/watchlist');
+              closeSidebar();
+            }}
+            className={`w-full text-left px-3 py-2.5 rounded-md text-sm truncate transition-colors mt-1 ${
+              location.pathname === '/watchlist'
+                ? 'bg-gray-700/50 text-gray-100'
+                : 'text-gray-300 hover:bg-gray-700/50 hover:text-gray-100'
+            }`}
           >
-            {sidebarCollapsed ? <PanelLeft className="w-5 h-5 shrink-0" /> : <PanelLeftClose className="w-5 h-5 shrink-0" />}
-            <span className={`truncate ${sidebarCollapsed ? 'lg:hidden' : 'xl:inline lg:hidden'}`}>Collapse</span>
+            Watchlist
           </button>
         </div>
+
+        {/* User profile - bottom */}
+        <div className="p-3 border-t border-gray-700">
+          <button
+            type="button"
+            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md hover:bg-gray-700/50 text-gray-300 hover:text-gray-100 transition-colors"
+            aria-label="User profile"
+          >
+            <div className="w-8 h-8 rounded-md bg-gray-600 flex items-center justify-center shrink-0">
+              <User className="w-4 h-4" />
+            </div>
+            <span className="text-sm truncate">User</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={closeSidebar}
+          className="lg:hidden absolute top-3 right-3 p-1.5 rounded-md text-gray-400 hover:bg-gray-700 hover:text-gray-200"
+          aria-label="Close sidebar"
+        >
+          <X className="w-5 h-5" />
+        </button>
       </aside>
 
-      {/* Main content */}
+      {/* Main content - gpt-dark */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header */}
-        <header className="sticky top-0 z-30 h-16 px-4 flex items-center justify-between bg-white dark:bg-secondary border-b border-slate-200 dark:border-slate-700 shrink-0">
+        {!isChat && (
+          <header className="shrink-0 h-14 px-4 flex items-center border-b border-gray-700 bg-gpt-dark">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-md text-gray-400 hover:bg-gray-700 hover:text-gray-200"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          </header>
+        )}
+        {isChat && (
           <button
             type="button"
-            onClick={() => setSidebarOpen((o) => !o)}
-            className="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300"
-            aria-label="Toggle menu"
+            onClick={() => setSidebarOpen(true)}
+            className="lg:hidden fixed top-3 left-3 z-30 p-2 rounded-md text-gray-400 hover:bg-gray-700/80 hover:text-gray-200 transition-colors"
+            aria-label="Open menu"
           >
-            <Menu className="w-6 h-6" />
+            <Menu className="w-5 h-5" />
           </button>
-          <div className="flex-1 lg:flex-none" />
-          <button
-            type="button"
-            onClick={toggleDarkMode}
-            className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors"
-            aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {darkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-        </header>
-
-        <main className="flex-1 overflow-auto">
+        )}
+        <main className="flex-1 overflow-auto flex flex-col">
           {children}
         </main>
       </div>
